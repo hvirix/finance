@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Облік особистих фінансів</title>
+  <meta name="description" content="FinTrack — сервіс обліку доходів і витрат із конвертами заощаджень і розподілом бюджету." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ──── AUTH SCREEN ──────────────────────────────────────────────────────────── -->
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">💎 Fin<span class="logo__accent">Track</span></div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLoginBtn">Вхід</button>
+      <button class="auth-tab" id="tabRegisterBtn">Реєстрація</button>
+    </div>
+    
+    <form id="authForm" class="auth-form">
+      <input type="email" id="authEmail" class="form-control" placeholder="Email" required />
+      <div style="position: relative;">
+        <input type="password" id="authPassword" class="form-control" placeholder="Пароль" required style="width: 100%; padding-right: 40px;" />
+        <button type="button" id="togglePasswordBtn" title="Показати/приховати пароль" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 1.1rem;">👁️</button>
+      </div>
+      <div id="authFeedback" class="form-feedback"></div>
+      <button type="submit" id="authSubmitBtn" class="btn btn--primary btn--full">Увійти</button>
+    </form>
+  </div>
+</div>
+<!-- ──── HEADER ──────────────────────────────────────────────────────────────── -->
+<header class="header">
+  <div class="header__inner">
+    <div class="logo">
+      <span class="logo__icon">💎</span>
+      <span class="logo__text">Fin<span class="logo__accent">Track</span></span>
+    </div>
+    <nav class="nav">
+      <a href="#" class="nav__link active" data-tab="dashboard">Дашборд</a>
+      <a href="#" class="nav__link" data-tab="transactions">Транзакції</a>
+      <a href="#" class="nav__link" data-tab="categories">Категорії</a>
+      <a href="#" class="nav__link" data-tab="envelopes">Конверти</a>
+      <a href="#" class="nav__link" data-tab="budget">Бюджет</a>
+    </nav>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <button class="theme-toggle" id="themeToggle" title="Змінити тему">🌙</button>
+      <button class="btn btn--danger btn--sm" id="logoutBtn" style="display:none;">Вийти</button>
+    </div>
+  </div>
+</header>
+
+<!-- ──── MAIN ─────────────────────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- ── TAB: DASHBOARD ──────────────────────────────────────────────────────── -->
+  <section class="tab active" id="tab-dashboard">
+    <div class="container">
+
+      <!-- Clickable balance cards -->
+      <div class="cards-row">
+        <div class="card card--balance" id="cardAll" role="button" tabindex="0" title="Переглянути всі транзакції">
+          <div class="card__label">Поточний баланс</div>
+          <div class="card__value" id="balanceValue">₴ 0,00</div>
+          <div class="card__sub">Натисни для деталей</div>
+          <div class="card__hint">👆 всі транзакції</div>
+        </div>
+        <div class="card card--income" id="cardIncome" role="button" tabindex="0" title="Переглянути доходи">
+          <div class="card__label">Доходи</div>
+          <div class="card__value" id="incomeValue">₴ 0,00</div>
+          <div class="card__sub" id="incomeCount">0 транзакцій</div>
+          <div class="card__hint">👆 всі доходи</div>
+        </div>
+        <div class="card card--expense" id="cardExpense" role="button" tabindex="0" title="Переглянути витрати">
+          <div class="card__label">Витрати</div>
+          <div class="card__value" id="expenseValue">₴ 0,00</div>
+          <div class="card__sub" id="expenseCount">0 транзакцій</div>
+          <div class="card__hint">👆 всі витрати</div>
+        </div>
+      </div>
+
+      <!-- Quick add -->
+      <div class="panel">
+        <h2 class="panel__title">➕ Швидке додавання</h2>
+        <form class="quick-form" id="quickForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="qType">Тип</label>
+              <select class="form-control" id="qType">
+                <option value="income">💰 Дохід</option>
+                <option value="expense" selected>💸 Витрата</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="qAmount">Сума</label>
+              <div style="display:flex; gap:5px;">
+                <input class="form-control" type="number" id="qAmount" placeholder="0.00" min="0.01" step="0.01" />
+                <select class="form-control" id="qCurrency" style="width:75px; padding:0 5px;">
+                  <option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="qCategory">Категорія</label>
+              <select class="form-control" id="qCategory"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="qDate">Дата</label>
+              <input class="form-control" type="date" id="qDate" />
+            </div>
+            <div class="form-group form-group--wide">
+              <label class="form-label" for="qDesc">Опис (необов'язково)</label>
+              <input class="form-control" type="text" id="qDesc" placeholder="Наприклад: обід у кафе..." maxlength="100" />
+            </div>
+          </div>
+          <button class="btn btn--primary" type="submit" id="qSubmit">Додати транзакцію</button>
+        </form>
+        <div class="form-feedback" id="quickFeedback"></div>
+      </div>
+
+      <!-- Recent transactions with inline filter -->
+      <div class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title" style="margin-bottom:0">🕐 Останні транзакції</h2>
+          <div class="filter-tabs" id="recentFilterTabs">
+            <button class="filter-tab active" data-filter="all">Всі</button>
+            <button class="filter-tab" data-filter="income">Доходи</button>
+            <button class="filter-tab" data-filter="expense">Витрати</button>
+          </div>
+        </div>
+        <div class="transaction-list" id="recentList">
+          <div class="empty-state">Транзакцій ще немає. Додайте першу! ☝️</div>
+        </div>
+      </div>
+
+      <!-- Top expenses chart -->
+      <div class="panel" id="topPanel" style="display:none">
+        <h2 class="panel__title">📊 Топ витрат за категоріями</h2>
+        <div class="category-bars" id="topBars"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── TAB: TRANSACTIONS ─────────────────────────────────────────────────── -->
+  <section class="tab" id="tab-transactions">
+    <div class="container">
+      <div class="panel">
+        <div class="panel__header">
+          <h2 class="panel__title">📋 Усі транзакції</h2>
+          <div class="filters">
+            <select class="form-control form-control--sm" id="filterType">
+              <option value="">Усі типи</option>
+              <option value="income">Доходи</option>
+              <option value="expense">Витрати</option>
+            </select>
+            <input class="form-control form-control--sm" type="month" id="filterMonth" min="2000-01" />
+            <input class="form-control form-control--sm" type="text" id="filterSearch" placeholder="Пошук..." />
+            <button class="btn btn--ghost btn--sm" id="clearFilters">Скинути</button>
+          </div>
+        </div>
+        <div class="transaction-list transaction-list--full" id="allTransactions">
+          <div class="empty-state">Транзакцій ще немає.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TAB: CATEGORIES ───────────────────────────────────────────────────── -->
+  <section class="tab" id="tab-categories">
+    <div class="container">
+      <div class="panel">
+        <h2 class="panel__title">🏷️ Управління категоріями</h2>
+        <form class="quick-form" id="catForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="catName">Назва категорії</label>
+              <input class="form-control" type="text" id="catName" placeholder="Наприклад: Спорт" maxlength="30" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="catIcon">Іконка (emoji)</label>
+              <input class="form-control" type="text" id="catIcon" placeholder="🏋️" maxlength="4" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="catType">Тип</label>
+              <select class="form-control" id="catType">
+                <option value="expense">💸 Витрата</option>
+                <option value="income">💰 Дохід</option>
+                <option value="both">↔️ Обидва</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn--primary" type="submit">Додати категорію</button>
+        </form>
+        <div class="form-feedback" id="catFeedback"></div>
+        <div class="category-grid" id="categoryGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TAB: ENVELOPES (Конверти / Банки) ────────────────────────────────── -->
+  <section class="tab" id="tab-envelopes">
+    <div class="container">
+      <div class="panel">
+        <h2 class="panel__title">✉️ Нова банка заощаджень</h2>
+        <p class="panel__desc">Відкладіть кошти на конкретну ціль — відпустка, техніка, ремонт тощо.</p>
+        <form class="quick-form" id="envelopeForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="envName">Назва</label>
+              <input class="form-control" type="text" id="envName" placeholder="Відпустка в Карпатах" maxlength="40" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="envIcon">Іконка</label>
+              <input class="form-control" type="text" id="envIcon" placeholder="✈️" maxlength="4" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="envTarget">Ціль</label>
+              <div style="display:flex; gap:5px;">
+                <input class="form-control" type="number" id="envTarget" placeholder="20000" min="0.01" step="0.01" />
+                <select class="form-control" id="envCurrency" style="width:75px; padding:0 5px;">
+                  <option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="envColor">Колір</label>
+              <input class="form-control form-control--color" type="color" id="envColor" value="#6c63ff" />
+            </div>
+          </div>
+          <button class="btn btn--primary" type="submit">Створити банку</button>
+        </form>
+        <div class="form-feedback" id="envFeedback"></div>
+      </div>
+
+      <div class="envelopes-grid" id="envelopesGrid">
+        <div class="empty-state">Банок ще немає. Створіть першу! 🏦</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TAB: BUDGET (Планування бюджету) ─────────────────────────────────── -->
+  <section class="tab" id="tab-budget">
+    <div class="container">
+
+      <!-- Budget setup -->
+      <div class="panel">
+        <h2 class="panel__title">🗓️ Місячний бюджет</h2>
+        <p class="panel__desc">Вкажіть загальний бюджет на місяць і розподіліть його між категоріями.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="budgetMonth">Місяць</label>
+            <input class="form-control" type="month" id="budgetMonth" min="2000-01" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="budgetTotal">Загальний бюджет</label>
+            <div style="display:flex; gap:5px;">
+              <input class="form-control" type="number" id="budgetTotal" placeholder="20000" min="0.01" step="0.01" />
+              <select class="form-control" id="budgetCurrency" style="width:75px; padding:0 5px;">
+                <option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="justify-content:flex-end">
+            <label class="form-label">&nbsp;</label>
+            <button class="btn btn--primary" id="saveBudgetBtn">Зберегти бюджет</button>
+          </div>
+        </div>
+        <div class="form-feedback" id="budgetFeedback"></div>
+      </div>
+
+      <!-- Budget overview cards (shown when budget loaded) -->
+      <div id="budgetOverview" style="display:none">
+        <div class="cards-row cards-row--3">
+          <div class="card card--balance">
+            <div class="card__label">Загальний бюджет</div>
+            <div class="card__value" id="bvTotal">₴ 0,00</div>
+          </div>
+          <div class="card card--income">
+            <div class="card__label">Розподілено</div>
+            <div class="card__value" id="bvAllocated">₴ 0,00</div>
+            <div class="card__sub" id="bvAllocPct">0%</div>
+          </div>
+          <div class="card card--expense">
+            <div class="card__label">Витрачено</div>
+            <div class="card__value" id="bvSpent">₴ 0,00</div>
+            <div class="card__sub" id="bvUnalloc"></div>
+          </div>
+        </div>
+
+        <!-- Add allocation -->
+        <div class="panel">
+          <h2 class="panel__title">➕ Додати ліміт для категорії</h2>
+          <form class="quick-form" id="allocForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="allocCategory">Категорія витрат</label>
+                <select class="form-control" id="allocCategory"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="allocLimit">Ліміт</label>
+                <div style="display:flex; gap:5px;">
+                  <input class="form-control" type="number" id="allocLimit" placeholder="3000" min="0.01" step="0.01" />
+                  <select class="form-control" id="allocCurrency" style="width:75px; padding:0 5px;">
+                    <option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group" style="justify-content:flex-end">
+                <label class="form-label">&nbsp;</label>
+                <button class="btn btn--primary" type="submit">Додати ліміт</button>
+              </div>
+            </div>
+          </form>
+          <div class="form-feedback" id="allocFeedback"></div>
+        </div>
+
+        <!-- Allocation status list -->
+        <div class="panel">
+          <h2 class="panel__title">📈 Статус витрат по категоріях</h2>
+          <div id="allocStatus">
+            <div class="empty-state">Лімітів ще не встановлено.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<!-- ──── MODAL: CARD DETAIL ───────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="cardDetailModal">
+  <div class="modal modal--wide">
+    <div class="modal__header">
+      <h3 class="modal__title" id="cardDetailTitle">Транзакції</h3>
+      <button class="modal__close" id="closeCardDetail">✕</button>
+    </div>
+    <div class="modal__summary" id="cardDetailSummary"></div>
+    <div class="transaction-list transaction-list--full" id="cardDetailList">
+      <div class="empty-state">Немає транзакцій.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ──── MODAL: EDIT TRANSACTION ─────────────────────────────────────────────── -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal__header">
+      <h3 class="modal__title">✏️ Редагування транзакції</h3>
+      <button class="modal__close" id="closeModal">✕</button>
+    </div>
+    <form class="quick-form" id="editForm">
+      <input type="hidden" id="editId" />
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Тип</label>
+          <select class="form-control" id="editType">
+            <option value="income">💰 Дохід</option>
+            <option value="expense">💸 Витрата</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Сума</label>
+          <div style="display:flex; gap:5px;">
+            <input class="form-control" type="number" id="editAmount" min="0.01" step="0.01" />
+            <select class="form-control" id="editCurrency" style="width:75px; padding:0 5px;">
+              <option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Категорія</label>
+          <select class="form-control" id="editCategory"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Дата</label>
+          <input class="form-control" type="date" id="editDate" />
+        </div>
+        <div class="form-group form-group--wide">
+          <label class="form-label">Опис</label>
+          <input class="form-control" type="text" id="editDesc" />
+        </div>
+      </div>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" type="button" id="cancelEdit">Скасувати</button>
+        <button class="btn btn--primary" type="submit">Зберегти зміни</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ──── MODAL: ENVELOPE ACTION ───────────────────────────────────────────────── -->
+<div class="modal-overlay" id="envActionModal">
+  <div class="modal modal--sm">
+    <div class="modal__header">
+      <h3 class="modal__title" id="envActionTitle">Операція</h3>
+      <button class="modal__close" id="closeEnvAction">✕</button>
+    </div>
+    <input type="hidden" id="envActionId" />
+    <input type="hidden" id="envActionType" />
+    <div class="form-group" style="margin-bottom:20px">
+      <label class="form-label" for="envActionAmount">Сума</label>
+      <div style="display:flex; gap:5px;">
+        <input class="form-control" type="number" id="envActionAmount" min="0.01" step="0.01" placeholder="0.00" />
+        <select class="form-control" id="envActionCurrency" style="width:75px; padding:0 5px;">
+          <option value="UAH">UAH</option><option value="USD">USD</option><option value="EUR">EUR</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" type="button" id="cancelEnvAction">Скасувати</button>
+      <button class="btn btn--primary" id="confirmEnvAction">Підтвердити</button>
+    </div>
+  </div>
+</div>
+
+<!-- ──── TOAST ─────────────────────────────────────────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
